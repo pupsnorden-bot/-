@@ -1,0 +1,86 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id              String   @id @default(cuid())
+  telegramId      BigInt   @unique
+  username        String?
+  firstName       String?
+  lastName        String?
+  role            String   @default("student") // 'student' | 'parent'
+  parentId        String?
+  xp              Int      @default(0)
+  level           Int      @default(1)
+  coins           Int      @default(0)
+  streak          Int      @default(0)
+  freezeStreaks   Int      @default(0)
+  isPro           Boolean  @default(false)
+  proExpiry       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  chats           ChatMessage[]
+  payments        Payment[]
+
+  @@index([telegramId])
+  @@index([role])
+  @@index([parentId])
+}
+
+model ChatMessage {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message         String
+  reply           String?
+  sentiment       Float    @default(0.5)
+  category        String?  // 'math' | 'physics' | 'psychology' | 'general'
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Payment {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount          Float
+  currency        String   @default("RUB")
+  status          String   @default("pending") // 'pending' | 'completed' | 'failed'
+  provider        String   @default("telegram_stars")
+  method          String?
+  externalPaymentId String?
+  paymentUrl      String?
+  payload         String?
+  fileId          String?
+  metadata        String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([provider])
+  @@index([externalPaymentId])
+}
+
+model Analytics {
+  id              String   @id @default(cuid())
+  userId          String?
+  action          String
+  metadata        String?  // JSON
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
